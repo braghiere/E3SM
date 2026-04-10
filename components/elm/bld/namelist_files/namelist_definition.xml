@@ -121,6 +121,16 @@ If TRUE, use new phosphatase activity algorithm that comes with nu_com module
 If TRUE, use new N2 fixation algorithm that comes with nu_com module
 </entry>
 
+<entry id="use_fun" type="logical" category="elm_physics"
+       group="elm_inparm" valid_values="" >
+If TRUE, enable FUN nitrogen acquisition pathway.
+</entry>
+
+<entry id="use_funp" type="logical" category="elm_physics"
+       group="elm_inparm" valid_values="" >
+If TRUE, enable FUN-P phosphorus acquisition pathway.
+</entry>
+
 <entry id="forest_fert_exp" type="logical" category="elm_physics"
        group="elm_inparm" valid_values="" >
 If TRUE, run forest N/P fertilization experiment

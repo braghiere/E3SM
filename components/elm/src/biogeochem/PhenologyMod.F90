@@ -24,7 +24,7 @@ module PhenologyMod
   use VegetationPropertiesType      , only : veg_vp
   use SoilStateType       , only : soilstate_type
   use atm2lndType         , only : atm2lnd_type
-  use elm_varctl          , only : nu_com
+   use elm_varctl          , only : nu_com, use_fun, use_funp
   use ColumnType          , only : col_pp
   use ColumnDataType      , only : col_es, col_ws, col_cf, col_nf, col_pf
   use TopounitDataType    , only : top_af, top_as
@@ -3039,7 +3039,15 @@ contains
          hrv_leafn_to_prod1n   =>    veg_nf%hrv_leafn_to_prod1n     , & ! Input:  [real(r8) (:)] crop leafn harvested
          hrv_livestemn_to_prod1n  => veg_nf%hrv_livestemn_to_prod1n , & ! Input:  [real(r8) (:)] crop stemn harvested
          hrv_leafp_to_prod1p   =>    veg_pf%hrv_leafp_to_prod1p   , & ! Input:  [real(r8) (:)] crop leafp harvested
-         hrv_livestemp_to_prod1p  => veg_pf%hrv_livestemp_to_prod1p & ! Input:  [real(r8) (:)] crop stemp harvested
+         hrv_livestemp_to_prod1p  => veg_pf%hrv_livestemp_to_prod1p ,& ! Input:  [real(r8) (:)] crop stemp harvested
+         leafc_to_litter_fun   =>    veg_cf%leafc_to_litter_fun     , & ! Output: [real(r8) (:) ] leaf C litterfall used by FUN (gC/m2/s)
+         leafc_to_litter_funp  =>    veg_cf%leafc_to_litter_funp    , & ! Output: [real(r8) (:) ] leaf C litterfall used by FUN-P (gC/m2/s)
+         leafcn_offset         =>    cnstate_vars%leafcn_offset_patch, & ! Output: [real(r8) (:) ] Leaf C:N used by FUN
+         leafcp_offset         =>    cnstate_vars%leafcp_offset_patch, & ! Output: [real(r8) (:) ] Leaf C:P used by FUN-P
+         free_retransn_to_npool=>    veg_nf%free_retransn_to_npool  , & ! Input:  [real(r8) (:) ] free leaf N retranslocation (gN/m2/s)
+         paid_retransn_to_npool=>    veg_nf%retransn_to_npool       , & ! Input:  [real(r8) (:) ] paid leaf N retranslocation (gN/m2/s)
+         free_retransp_to_ppool=>    veg_pf%free_retransp_to_ppool  , & ! Input:  [real(r8) (:) ] free leaf P retranslocation (gP/m2/s)
+         paid_retransp_to_ppool=>    veg_pf%retransp_to_ppool         & ! Input:  [real(r8) (:) ] paid leaf P retranslocation (gP/m2/s)
          )
 
       ! The litterfall transfer rate starts at 0.0 and increases linearly
@@ -3069,6 +3077,15 @@ contains
                frootc_to_litter(p) = prev_frootc_to_litter(p) + t1*(frootc(p) - prev_frootc_to_litter(p)*offset_counter(p))
             end if
 
+            if (use_fun) then
+               if (leafc_to_litter(p) * dt > leafc(p)) then
+                  leafc_to_litter(p) = leafc(p) / dt + cpool_to_leafc(p)
+               end if
+               if (frootc_to_litter(p) * dt > frootc(p)) then
+                  frootc_to_litter(p) = frootc(p) / dt + cpool_to_frootc(p)
+               end if
+            end if
+
             if ( nu_com .eq. 'RD') then
                if (ivt(p) >= npcropmin) then
                   if (offset_counter(p) == dt) then
@@ -3087,19 +3104,55 @@ contains
                      livestemp_to_litter(p) = (t1 * livestemp(p) + ppool_to_livestemp(p)) - hrv_livestemp_to_prod1p(p)
                   end if
                else
-                  ! calculate the leaf N litterfall and retranslocation
-                  leafn_to_litter(p)   = leafc_to_litter(p)  / lflitcn(ivt(p))
-                  leafn_to_retransn(p) = (leafc_to_litter(p) / leafcn(ivt(p))) - leafn_to_litter(p)
+                  if (use_fun) then
+                     leafc_to_litter_fun(p) = leafc_to_litter(p)
+                     leafn_to_retransn(p) = paid_retransn_to_npool(p) + free_retransn_to_npool(p)
+                     if (leafn(p) > 0._r8) then
+                        if (leafn(p) - leafn_to_retransn(p) * dt > 0._r8) then
+                           leafcn_offset(p) = leafc(p) / (leafn(p) - leafn_to_retransn(p) * dt)
+                        else
+                           leafcn_offset(p) = leafc(p) / leafn(p)
+                        end if
+                     else
+                        leafcn_offset(p) = leafcn(ivt(p))
+                     end if
+                     leafn_to_litter(p) = max(leafc_to_litter(p) / leafcn_offset(p) - leafn_to_retransn(p), 0._r8)
+                  else
+                     ! calculate the leaf N litterfall and retranslocation
+                     leafn_to_litter(p)   = leafc_to_litter(p)  / lflitcn(ivt(p))
+                     leafn_to_retransn(p) = (leafc_to_litter(p) / leafcn(ivt(p))) - leafn_to_litter(p)
+                  end if
 
                   ! calculate fine root N litterfall (no retranslocation of fine root N)
                   frootn_to_litter(p) = frootc_to_litter(p) / frootcn(ivt(p))
+                  if (use_fun .and. frootn_to_litter(p) * dt > frootn(p)) then
+                     frootn_to_litter(p) = frootn(p) / dt
+                  end if
 
-                  ! calculate the leaf P litterfall and retranslocation
-                  leafp_to_litter(p)   = leafc_to_litter(p)  / lflitcp(ivt(p))
-                  leafp_to_retransp(p) = (leafc_to_litter(p) / leafcp(ivt(p))) - leafp_to_litter(p)
+                  if (use_funp) then
+                     leafc_to_litter_funp(p) = leafc_to_litter(p)
+                     leafp_to_retransp(p) = paid_retransp_to_ppool(p) + free_retransp_to_ppool(p)
+                     if (leafp(p) > 0._r8) then
+                        if (leafp(p) - leafp_to_retransp(p) * dt > 0._r8) then
+                           leafcp_offset(p) = leafc(p) / (leafp(p) - leafp_to_retransp(p) * dt)
+                        else
+                           leafcp_offset(p) = leafc(p) / leafp(p)
+                        end if
+                     else
+                        leafcp_offset(p) = leafcp(ivt(p))
+                     end if
+                     leafp_to_litter(p) = max(leafc_to_litter(p) / leafcp_offset(p) - leafp_to_retransp(p), 0._r8)
+                  else
+                     ! calculate the leaf P litterfall and retranslocation
+                     leafp_to_litter(p)   = leafc_to_litter(p)  / lflitcp(ivt(p))
+                     leafp_to_retransp(p) = (leafc_to_litter(p) / leafcp(ivt(p))) - leafp_to_litter(p)
+                  end if
 
-                  ! calculate fine root P litterfall (no retranslocation of fine root N)
+                  ! calculate fine root P litterfall (no retranslocation of fine root P)
                   frootp_to_litter(p) = frootc_to_litter(p) / frootcp(ivt(p))
+                  if (use_funp .and. frootp_to_litter(p) * dt > frootp(p)) then
+                     frootp_to_litter(p) = frootp(p) / dt
+                  end if
                end if
             else
                if (offset_counter(p) == dt) then
@@ -3160,11 +3213,12 @@ contains
       !$acc routine seq
     integer                 , intent(in)    :: num_soilp       ! number of soil patches in filter
     integer                 , intent(in)    :: filter_soilp(:) ! filter for soil patches
-    type(cnstate_type)      , intent(in)    :: cnstate_vars
+   type(cnstate_type)      , intent(inout) :: cnstate_vars
 
     ! !LOCAL VARIABLES:
-    integer :: p            ! indices
-    integer :: fp           ! lake filter pft index
+   integer :: p            ! indices
+   integer :: fp           ! lake filter pft index
+   real(r8):: dt
     !-----------------------------------------------------------------------
 
     associate(                                                               &
@@ -3197,9 +3251,19 @@ contains
 
          leafn             =>    veg_ns%leafn              , &
          frootn            =>    veg_ns%frootn             , &
-         leafp             =>    veg_ps%leafp            , &
-         frootp            =>    veg_ps%frootp             &
+         leafp             =>    veg_ps%leafp              , &
+         frootp            =>    veg_ps%frootp             , &
+         leafc_to_litter_fun   => veg_cf%leafc_to_litter_fun   , & ! Output: [real(r8) (:) ] leaf C litterfall used by FUN (gC/m2/s)
+         leafc_to_litter_funp  => veg_cf%leafc_to_litter_funp  , & ! Output: [real(r8) (:) ] leaf C litterfall used by FUN-P (gC/m2/s)
+         leafcn_offset         => cnstate_vars%leafcn_offset_patch, & ! Output: [real(r8) (:) ] Leaf C:N used by FUN
+         leafcp_offset         => cnstate_vars%leafcp_offset_patch, & ! Output: [real(r8) (:) ] Leaf C:P used by FUN-P
+         free_retransn_to_npool=> veg_nf%free_retransn_to_npool, & ! Input:  [real(r8) (:) ] free leaf N retranslocation (gN/m2/s)
+         paid_retransn_to_npool=> veg_nf%retransn_to_npool     , & ! Input:  [real(r8) (:) ] paid leaf N retranslocation (gN/m2/s)
+         free_retransp_to_ppool=> veg_pf%free_retransp_to_ppool, & ! Input:  [real(r8) (:) ] free leaf P retranslocation (gP/m2/s)
+         paid_retransp_to_ppool=> veg_pf%retransp_to_ppool       & ! Input:  [real(r8) (:) ] paid leaf P retranslocation (gP/m2/s)
          )
+
+      dt = dtime_mod
 
 
       ! patch loop
@@ -3213,19 +3277,55 @@ contains
             frootc_to_litter(p) = bglfr_froot(p) * frootc(p)
 
             if ( nu_com .eq. 'RD') then
-               ! calculate the leaf N litterfall and retranslocation
-               leafn_to_litter(p)   = leafc_to_litter(p)  / lflitcn(ivt(p))
-               leafn_to_retransn(p) = (leafc_to_litter(p) / leafcn(ivt(p))) - leafn_to_litter(p)
+               if (use_fun) then
+                  leafc_to_litter_fun(p) = leafc_to_litter(p)
+                  leafn_to_retransn(p) = paid_retransn_to_npool(p) + free_retransn_to_npool(p)
+                  if (leafn(p) > 0._r8) then
+                     if (leafn(p) - leafn_to_retransn(p) * dt > 0._r8) then
+                        leafcn_offset(p) = leafc(p) / (leafn(p) - leafn_to_retransn(p) * dt)
+                     else
+                        leafcn_offset(p) = leafc(p) / leafn(p)
+                     end if
+                  else
+                     leafcn_offset(p) = leafcn(ivt(p))
+                  end if
+                  leafn_to_litter(p) = max(leafc_to_litter(p) / leafcn_offset(p) - leafn_to_retransn(p), 0._r8)
+               else
+                  ! calculate the leaf N litterfall and retranslocation
+                  leafn_to_litter(p)   = leafc_to_litter(p)  / lflitcn(ivt(p))
+                  leafn_to_retransn(p) = (leafc_to_litter(p) / leafcn(ivt(p))) - leafn_to_litter(p)
+               end if
 
                ! calculate fine root N litterfall (no retranslocation of fine root N)
                frootn_to_litter(p) = frootc_to_litter(p) / frootcn(ivt(p))
+               if (use_fun .and. frootn_to_litter(p) * dt > frootn(p)) then
+                  frootn_to_litter(p) = frootn(p) / dt
+               end if
 
-               ! calculate the leaf P litterfall and retranslocation
-               leafp_to_litter(p)   = leafc_to_litter(p)  / lflitcp(ivt(p))
-               leafp_to_retransp(p) = (leafc_to_litter(p) / leafcp(ivt(p))) - leafp_to_litter(p)
+               if (use_funp) then
+                  leafc_to_litter_funp(p) = leafc_to_litter(p)
+                  leafp_to_retransp(p) = paid_retransp_to_ppool(p) + free_retransp_to_ppool(p)
+                  if (leafp(p) > 0._r8) then
+                     if (leafp(p) - leafp_to_retransp(p) * dt > 0._r8) then
+                        leafcp_offset(p) = leafc(p) / (leafp(p) - leafp_to_retransp(p) * dt)
+                     else
+                        leafcp_offset(p) = leafc(p) / leafp(p)
+                     end if
+                  else
+                     leafcp_offset(p) = leafcp(ivt(p))
+                  end if
+                  leafp_to_litter(p) = max(leafc_to_litter(p) / leafcp_offset(p) - leafp_to_retransp(p), 0._r8)
+               else
+                  ! calculate the leaf P litterfall and retranslocation
+                  leafp_to_litter(p)   = leafc_to_litter(p)  / lflitcp(ivt(p))
+                  leafp_to_retransp(p) = (leafc_to_litter(p) / leafcp(ivt(p))) - leafp_to_litter(p)
+               end if
 
                ! calculate fine root P litterfall (no retranslocation of fine root P)
                frootp_to_litter(p) = frootc_to_litter(p) / frootcp(ivt(p))
+               if (use_funp .and. frootp_to_litter(p) * dt > frootp(p)) then
+                  frootp_to_litter(p) = frootp(p) / dt
+               end if
             else
                ! calculate the leaf N litterfall and retranslocation
                leafn_to_litter(p)   = bglfr_leaf(p) * leafn(p) * 0.38_r8 ! 62% N resorption rate; LEONARDUS VERGUTZ 2012 Ecological Monographs 82(2) 205-220.

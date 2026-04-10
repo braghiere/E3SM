@@ -392,6 +392,7 @@ contains
       call t_start_lnd(event)
       call Allocation2_ResolveNPLimit(bounds,                       &
                num_soilc, filter_soilc, num_soilp, filter_soilp,    &
+               canopystate_vars,                                    &
                cnstate_vars,                                        &
                soilstate_vars, dtime,                               &
                alm_fates)

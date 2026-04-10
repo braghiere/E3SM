@@ -660,6 +660,9 @@ module ColumnDataType
     real(r8), pointer :: externalc_to_decomp_delta             (:)     => null() ! col (gC/m2) summarized net change of whole column C i/o to decomposing pool bwtn time-step
     real(r8), pointer :: f_co2_soil_vr                         (:,:)   => null() ! total vertically-resolved soil-atm. CO2 exchange (gC/m3/s)
     real(r8), pointer :: f_co2_soil                            (:)     => null() ! total soil-atm. CO2 exchange (gC/m2/s)
+    ! FUN/FUN-P fields
+    real(r8), pointer :: soilc_change                          (:)     => null() ! soil C change for FUN (gC/m2/s)
+    real(r8), pointer :: soilc_change_p                        (:)     => null() ! soil C change for FUN-P (gC/m2/s)
 
   contains
     procedure, public :: Init       => col_cf_init
@@ -6101,6 +6104,8 @@ contains
     allocate(this%externalc_to_decomp_delta         (begc:endc))                  ; this%externalc_to_decomp_delta    (:)   = spval
     allocate(this%f_co2_soil_vr                     (begc:endc,1:nlevdecomp_full)); this%f_co2_soil_vr                (:,:) = spval
     allocate(this%f_co2_soil                        (begc:endc))                  ; this%f_co2_soil                   (:)   = spval
+    allocate(this%soilc_change                      (begc:endc))                  ; this%soilc_change                 (:)   = spval
+    allocate(this%soilc_change_p                    (begc:endc))                  ; this%soilc_change_p               (:)   = spval
 
     !-----------------------------------------------------------------------
     ! initialize history fields for select members of col_cf

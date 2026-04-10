@@ -144,6 +144,33 @@ module VegetationPropertiesType
      real(r8), pointer :: br_xr(:)         => null()   !Base rate for excess respiration
      real(r8), pointer :: tc_stress        => null()   !Critial temperature for moisture stress
 
+     ! pft parameters for FUN/FUN-P
+     real(r8), pointer :: a_fix         (:)  => null()  ! A BNF parameter
+     real(r8), pointer :: b_fix         (:)  => null()  ! A BNF parameter
+     real(r8), pointer :: c_fix         (:)  => null()  ! A BNF parameter
+     real(r8), pointer :: s_fix         (:)  => null()  ! A BNF parameter
+     real(r8), pointer :: akc_active    (:)  => null()  ! A mycorrhizal uptake parameter
+     real(r8), pointer :: akn_active    (:)  => null()  ! A mycorrhizal uptake parameter
+     real(r8), pointer :: akcp_active   (:)  => null()  ! A mycorrhizal uptake parameter
+     real(r8), pointer :: akp_active    (:)  => null()  ! A mycorrhizal uptake parameter
+     real(r8), pointer :: ekc_active    (:)  => null()  ! A mycorrhizal uptake parameter
+     real(r8), pointer :: ekn_active    (:)  => null()  ! A mycorrhizal uptake parameter
+     real(r8), pointer :: ekcp_active   (:)  => null()  ! A mycorrhizal uptake parameter
+     real(r8), pointer :: ekp_active    (:)  => null()  ! A mycorrhizal uptake parameter
+     real(r8), pointer :: kc_nonmyc     (:)  => null()  ! A non-mycorrhizal uptake parameter
+     real(r8), pointer :: kn_nonmyc     (:)  => null()  ! A non-mycorrhizal uptake parameter
+     real(r8), pointer :: kcp_nonmyc    (:)  => null()  ! A non-mycorrhizal uptake parameter
+     real(r8), pointer :: kp_nonmyc     (:)  => null()  ! A non-mycorrhizal uptake parameter
+     real(r8), pointer :: kr_resorb     (:)  => null()  ! A N retranslocation parameter
+     real(r8), pointer :: krp_resorb    (:)  => null()  ! A P retranslocation parameter
+     real(r8), pointer :: perecm        (:)  => null()  ! The fraction of ECM-associated PFT
+     real(r8), pointer :: fun_cn_flex_a (:)  => null()  ! Parameter a of FUN-flexcn link code
+     real(r8), pointer :: fun_cn_flex_b (:)  => null()  ! Parameter b of FUN-flexcn link code
+     real(r8), pointer :: fun_cn_flex_c (:)  => null()  ! Parameter c of FUN-flexcn link code
+     real(r8), pointer :: fun_cp_flex_a (:)  => null()  ! Parameter a of FUN-P flexcp link code
+     real(r8), pointer :: fun_cp_flex_b (:)  => null()  ! Parameter b of FUN-P flexcp link code
+     real(r8), pointer :: fun_cp_flex_c (:)  => null()  ! Parameter c of FUN-P flexcp link code
+     real(r8), pointer :: FUN_fracfixers(:)  => null()  ! Fraction of C available for fixation
 
    contains
    procedure, public :: Init => veg_vp_init
@@ -181,6 +208,15 @@ contains
     use pftvarcon , only : fnr, act25, kcha, koha, cpha, vcmaxha, jmaxha, tpuha
     use pftvarcon , only : lmrha, vcmaxhd, jmaxhd, tpuhd, lmrse, qe, theta_cj
     use pftvarcon , only : bbbopt, mbbopt, nstor, br_xr, tc_stress, lmrhd
+    ! pft variables for FUN/FUN-P
+    use pftvarcon , only : a_fix, b_fix, c_fix, s_fix
+    use pftvarcon , only : akc_active, akn_active, akcp_active, akp_active
+    use pftvarcon , only : ekc_active, ekn_active, ekcp_active, ekp_active
+    use pftvarcon , only : kc_nonmyc, kn_nonmyc, kcp_nonmyc, kp_nonmyc
+    use pftvarcon , only : kr_resorb, krp_resorb, perecm
+    use pftvarcon , only : fun_cn_flex_a, fun_cn_flex_b, fun_cn_flex_c
+    use pftvarcon , only : fun_cp_flex_a, fun_cp_flex_b, fun_cp_flex_c
+    use pftvarcon , only : FUN_fracfixers
     !
 
     class (vegetation_properties_type) :: this
@@ -303,6 +339,33 @@ contains
     allocate(this%km_ptase     )
     allocate(this%lamda_ptase  )
     allocate(this%tc_stress    )
+    ! FUN/FUN-P pft parameters
+    allocate(this%a_fix         (0:numpft))  ; this%a_fix         (:) = spval
+    allocate(this%b_fix         (0:numpft))  ; this%b_fix         (:) = spval
+    allocate(this%c_fix         (0:numpft))  ; this%c_fix         (:) = spval
+    allocate(this%s_fix         (0:numpft))  ; this%s_fix         (:) = spval
+    allocate(this%akc_active    (0:numpft))  ; this%akc_active    (:) = spval
+    allocate(this%akn_active    (0:numpft))  ; this%akn_active    (:) = spval
+    allocate(this%akcp_active   (0:numpft))  ; this%akcp_active   (:) = spval
+    allocate(this%akp_active    (0:numpft))  ; this%akp_active    (:) = spval
+    allocate(this%ekc_active    (0:numpft))  ; this%ekc_active    (:) = spval
+    allocate(this%ekn_active    (0:numpft))  ; this%ekn_active    (:) = spval
+    allocate(this%ekcp_active   (0:numpft))  ; this%ekcp_active   (:) = spval
+    allocate(this%ekp_active    (0:numpft))  ; this%ekp_active    (:) = spval
+    allocate(this%kc_nonmyc     (0:numpft))  ; this%kc_nonmyc     (:) = spval
+    allocate(this%kn_nonmyc     (0:numpft))  ; this%kn_nonmyc     (:) = spval
+    allocate(this%kcp_nonmyc    (0:numpft))  ; this%kcp_nonmyc    (:) = spval
+    allocate(this%kp_nonmyc     (0:numpft))  ; this%kp_nonmyc     (:) = spval
+    allocate(this%kr_resorb     (0:numpft))  ; this%kr_resorb     (:) = spval
+    allocate(this%krp_resorb    (0:numpft))  ; this%krp_resorb    (:) = spval
+    allocate(this%perecm        (0:numpft))  ; this%perecm        (:) = spval
+    allocate(this%fun_cn_flex_a (0:numpft))  ; this%fun_cn_flex_a (:) = spval
+    allocate(this%fun_cn_flex_b (0:numpft))  ; this%fun_cn_flex_b (:) = spval
+    allocate(this%fun_cn_flex_c (0:numpft))  ; this%fun_cn_flex_c (:) = spval
+    allocate(this%fun_cp_flex_a (0:numpft))  ; this%fun_cp_flex_a (:) = spval
+    allocate(this%fun_cp_flex_b (0:numpft))  ; this%fun_cp_flex_b (:) = spval
+    allocate(this%fun_cp_flex_c (0:numpft))  ; this%fun_cp_flex_c (:) = spval
+    allocate(this%FUN_fracfixers(0:numpft))  ; this%FUN_fracfixers(:) = spval
     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 
@@ -392,6 +455,33 @@ contains
        this%mbbopt(m)       = mbbopt(m)
        this%nstor(m)        = nstor(m)
        this%br_xr(m)        = br_xr(m)
+       ! FUN/FUN-P pft parameters
+       this%perecm(m)        = perecm(m)
+       this%a_fix(m)         = a_fix(m)
+       this%b_fix(m)         = b_fix(m)
+       this%c_fix(m)         = c_fix(m)
+       this%s_fix(m)         = s_fix(m)
+       this%akc_active(m)    = akc_active(m)
+       this%akn_active(m)    = akn_active(m)
+       this%akcp_active(m)   = akcp_active(m)
+       this%akp_active(m)    = akp_active(m)
+       this%ekc_active(m)    = ekc_active(m)
+       this%ekn_active(m)    = ekn_active(m)
+       this%ekcp_active(m)   = ekcp_active(m)
+       this%ekp_active(m)    = ekp_active(m)
+       this%kc_nonmyc(m)     = kc_nonmyc(m)
+       this%kn_nonmyc(m)     = kn_nonmyc(m)
+       this%kcp_nonmyc(m)    = kcp_nonmyc(m)
+       this%kp_nonmyc(m)     = kp_nonmyc(m)
+       this%kr_resorb(m)     = kr_resorb(m)
+       this%krp_resorb(m)    = krp_resorb(m)
+       this%fun_cn_flex_a(m) = fun_cn_flex_a(m)
+       this%fun_cn_flex_b(m) = fun_cn_flex_b(m)
+       this%fun_cn_flex_c(m) = fun_cn_flex_c(m)
+       this%fun_cp_flex_a(m) = fun_cp_flex_a(m)
+       this%fun_cp_flex_b(m) = fun_cp_flex_b(m)
+       this%fun_cp_flex_c(m) = fun_cp_flex_c(m)
+       this%FUN_fracfixers(m) = FUN_fracfixers(m)
 
     end do
 

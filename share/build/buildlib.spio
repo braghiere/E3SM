@@ -179,6 +179,12 @@ def buildlib(bldroot, installpath, case):
     if pio_hints:
         cmake_opts += f"-DPIO_FILESYSTEM_HINTS:STRING='$(PIO_FILESYSTEM_HINTS)' "
 
+    # spio_finfo links against libnetcdf which requires parallel HDF5 symbols
+    # even when WITH_HDF5 is OFF, so inject the HDF5 lib path into ldflags.
+    # Prepend so spack HDF5 is found before any miniconda/conda HDF5 libs.
+    if "HDF5_ROOT" in os.environ:
+        ldflags = f"-L{os.environ['HDF5_ROOT']}/lib -lhdf5_hl -lhdf5 " + ldflags
+
     # This runs the pio cmake command from the cime case Makefile
     logger.info("Configuring SCORPIO")
     cmd = f"FC={fc} CC={cc} CXX={cxx} LDFLAGS='{ldflags}' cmake {cmake_opts} {scorpio_src_dir}"

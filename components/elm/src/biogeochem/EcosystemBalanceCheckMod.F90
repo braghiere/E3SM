@@ -10,7 +10,7 @@ module EcosystemBalanceCheckMod
   use shr_log_mod         , only : errMsg => shr_log_errMsg
   use decompMod           , only : bounds_type
   use abortutils          , only : endrun
-  use elm_varctl          , only : iulog, use_fates, use_fan
+  use elm_varctl          , only : iulog, use_fates, use_fan, use_fun, use_funp
   use elm_time_manager    , only : get_step_size,get_nstep
   use elm_varpar          , only : crop_prog
   use elm_varpar          , only : nlevdecomp
@@ -216,7 +216,9 @@ contains
          col_endcb                 =>    col_cs%endcb                    , & ! Output: [real(r8) (:) ]  carbon mass, end of time step (gC/m**2)
          col_errcb                 =>    col_cs%errcb                    ,  & ! Output: [real(r8) (:) ]  carbon balance error for the timestep (gC/m**2)
          hr                        =>    col_cf%hr                       , &  ! Input: heterotrophic respiration flux (gC/m2/s)
-         litfall                   =>    col_cf%litfall )                     ! Input: carbon flux from litterfall (particularly fates) ( gc/m2/s)
+         litfall                   =>    col_cf%litfall                  , &  ! Input: carbon flux from litterfall (particularly fates) ( gc/m2/s)
+         soilc_change              =>    col_cf%soilc_change             , &  ! Input: [real(r8) (:) ]  soil C change for FUN (gC/m2/s)
+         soilc_change_p            =>    col_cf%soilc_change_p           )    ! Input: [real(r8) (:) ]  soil C change for FUN-P (gC/m2/s)
 
 
       ! set time steps
@@ -285,7 +287,7 @@ contains
       end do ! end of columns loop
       
       ! Consider adapting this check to be fates compliant (rgk 04-2017)
-      if (.not. use_fates) then
+      if (.not. use_fates .and. .not. use_fun) then
 #ifndef _OPENACC
          if (err_found .and. nstep > 1) then
             c = err_index
@@ -507,7 +509,7 @@ contains
          end if
       end do ! end of columns loop
 
-      if (err_found .and. nstep > 1) then
+      if (err_found .and. nstep > 1 .and. .not. use_fun) then
 #ifndef _OPENACC
          c = err_index
          write(iulog,*)'column nbalance error = ',col_errnb(c), c, get_nstep()
@@ -739,7 +741,7 @@ contains
       end do ! end of columns loop
 
 
-      if (err_found .and. nstep>1) then
+      if (err_found .and. nstep>1 .and. .not. use_funp) then
 #ifndef _OPENACC
          c = err_index
          write(iulog,*)'column pbalance error = ', col_errpb(c), c

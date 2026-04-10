@@ -2155,4 +2155,13 @@ this mask will have smb calculated over the entire global land surface
 <use_fan use_fates=".true." >.false.</use_fan>
 <use_fan fan_mode='disable'>.false.</use_fan>
 
+<!-- FUN / FUN-P switches -->
+<use_fun use_cn=".true.">.false.</use_fun>
+<use_fun use_cn=".false.">.false.</use_fun>
+<use_fun use_fates=".true.">.false.</use_fun>
+
+<use_funp use_cn=".true.">.false.</use_funp>
+<use_funp use_cn=".false.">.false.</use_funp>
+<use_funp use_fates=".true.">.false.</use_funp>
+
 </namelist_defaults>

@@ -303,6 +303,34 @@ module pftvarcon
   real(r8), allocatable :: gcbr_p(:)           !effectiveness of roots in reducing rainfall-driven erosion
   real(r8), allocatable :: gcbr_q(:)           !effectiveness of roots in reducing runoff-driven erosion
 
+  ! pft parameters for FUN/FUN-P
+  real(r8), allocatable :: perecm(:)         ! The fraction of ECM-associated PFT
+  real(r8), allocatable :: a_fix(:)          ! A BNF parameter
+  real(r8), allocatable :: b_fix(:)          ! A BNF parameter
+  real(r8), allocatable :: c_fix(:)          ! A BNF parameter
+  real(r8), allocatable :: s_fix(:)          ! A BNF parameter
+  real(r8), allocatable :: akc_active(:)     ! A mycorrhizal uptake parameter
+  real(r8), allocatable :: akn_active(:)     ! A mycorrhizal uptake parameter
+  real(r8), allocatable :: akcp_active(:)    ! A mycorrhizal uptake parameter
+  real(r8), allocatable :: akp_active(:)     ! A mycorrhizal uptake parameter
+  real(r8), allocatable :: ekc_active(:)     ! A mycorrhizal uptake parameter
+  real(r8), allocatable :: ekn_active(:)     ! A mycorrhizal uptake parameter
+  real(r8), allocatable :: ekcp_active(:)    ! A mycorrhizal uptake parameter
+  real(r8), allocatable :: ekp_active(:)     ! A mycorrhizal uptake parameter
+  real(r8), allocatable :: kc_nonmyc(:)      ! A non-mycorrhizal uptake parameter
+  real(r8), allocatable :: kn_nonmyc(:)      ! A non-mycorrhizal uptake parameter
+  real(r8), allocatable :: kcp_nonmyc(:)     ! A non-mycorrhizal uptake parameter
+  real(r8), allocatable :: kp_nonmyc(:)      ! A non-mycorrhizal uptake parameter
+  real(r8), allocatable :: kr_resorb(:)      ! A N retranslocation parameter
+  real(r8), allocatable :: krp_resorb(:)     ! A P retranslocation parameter
+  real(r8), allocatable :: fun_cn_flex_a(:)  ! Parameter a of FUN-flexcn link code
+  real(r8), allocatable :: fun_cn_flex_b(:)  ! Parameter b of FUN-flexcn link code
+  real(r8), allocatable :: fun_cn_flex_c(:)  ! Parameter c of FUN-flexcn link code
+  real(r8), allocatable :: fun_cp_flex_a(:)  ! Parameter a of FUN-P flexcp link code
+  real(r8), allocatable :: fun_cp_flex_b(:)  ! Parameter b of FUN-P flexcp link code
+  real(r8), allocatable :: fun_cp_flex_c(:)  ! Parameter c of FUN-P flexcp link code
+  real(r8), allocatable :: FUN_fracfixers(:) ! Fraction of C available for fixation
+
   !
   ! !PUBLIC MEMBER FUNCTIONS:
   public :: pftconrd ! Read and initialize vegetation (PFT) constants
@@ -597,6 +625,33 @@ contains
     allocate( gcbc_q             (0:mxpft) )
     allocate( gcbr_p             (0:mxpft) )
     allocate( gcbr_q             (0:mxpft) )
+    ! FUN/FUN-P pft parameters
+    allocate( perecm             (0:mxpft) )
+    allocate( a_fix              (0:mxpft) )
+    allocate( b_fix              (0:mxpft) )
+    allocate( c_fix              (0:mxpft) )
+    allocate( s_fix              (0:mxpft) )
+    allocate( akc_active         (0:mxpft) )
+    allocate( akn_active         (0:mxpft) )
+    allocate( akcp_active        (0:mxpft) )
+    allocate( akp_active         (0:mxpft) )
+    allocate( ekc_active         (0:mxpft) )
+    allocate( ekn_active         (0:mxpft) )
+    allocate( ekcp_active        (0:mxpft) )
+    allocate( ekp_active         (0:mxpft) )
+    allocate( kc_nonmyc          (0:mxpft) )
+    allocate( kn_nonmyc          (0:mxpft) )
+    allocate( kcp_nonmyc         (0:mxpft) )
+    allocate( kp_nonmyc          (0:mxpft) )
+    allocate( kr_resorb          (0:mxpft) )
+    allocate( krp_resorb         (0:mxpft) )
+    allocate( fun_cn_flex_a      (0:mxpft) )
+    allocate( fun_cn_flex_b      (0:mxpft) )
+    allocate( fun_cn_flex_c      (0:mxpft) )
+    allocate( fun_cp_flex_a      (0:mxpft) )
+    allocate( fun_cp_flex_b      (0:mxpft) )
+    allocate( fun_cp_flex_c      (0:mxpft) )
+    allocate( FUN_fracfixers     (0:mxpft) )
 
     ! Set specific vegetation type values
 
@@ -1011,6 +1066,59 @@ contains
     if ( .not. readv ) gcbr_p(:) = 0._r8
     call ncd_io('gcbr_q',gcbr_q, 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) gcbr_q(:) = 0._r8
+    ! pft parameters for FUN/FUN-P
+    call ncd_io('perecm', perecm, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) perecm(:) = 0.0_r8
+    call ncd_io('a_fix', a_fix, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) a_fix(:) = -3.62_r8
+    call ncd_io('b_fix', b_fix, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) b_fix(:) = 0.27_r8
+    call ncd_io('c_fix', c_fix, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) c_fix(:) = 1.8_r8
+    call ncd_io('s_fix', s_fix, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) s_fix(:) = 6.25_r8
+    call ncd_io('akc_active', akc_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) akc_active(:) = 0.5_r8
+    call ncd_io('akn_active', akn_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) akn_active(:) = 0.5_r8
+    call ncd_io('akcp_active', akcp_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) akcp_active(:) = 0.5_r8
+    call ncd_io('akp_active', akp_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) akp_active(:) = 0.5_r8
+    call ncd_io('ekc_active', ekc_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) ekc_active(:) = 1.0_r8
+    call ncd_io('ekn_active', ekn_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) ekn_active(:) = 1.0_r8
+    call ncd_io('ekcp_active', ekcp_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) ekcp_active(:) = 1.0_r8
+    call ncd_io('ekp_active', ekp_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) ekp_active(:) = 1.0_r8
+    call ncd_io('kc_nonmyc', kc_nonmyc, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) kc_nonmyc(:) = 0.5_r8
+    call ncd_io('kn_nonmyc', kn_nonmyc, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) kn_nonmyc(:) = 0.5_r8
+    call ncd_io('kcp_nonmyc', kcp_nonmyc, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) kcp_nonmyc(:) = 0.5_r8
+    call ncd_io('kp_nonmyc', kp_nonmyc, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) kp_nonmyc(:) = 0.5_r8
+    call ncd_io('kr_resorb', kr_resorb, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) kr_resorb(:) = 0.5_r8
+    call ncd_io('krp_resorb', krp_resorb, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) krp_resorb(:) = 0.5_r8
+    call ncd_io('fun_cn_flex_a', fun_cn_flex_a, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) fun_cn_flex_a(:) = 5.0_r8
+    call ncd_io('fun_cn_flex_b', fun_cn_flex_b, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) fun_cn_flex_b(:) = 200.0_r8
+    call ncd_io('fun_cn_flex_c', fun_cn_flex_c, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) fun_cn_flex_c(:) = 80.0_r8
+    call ncd_io('fun_cp_flex_a', fun_cp_flex_a, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) fun_cp_flex_a(:) = 5.0_r8
+    call ncd_io('fun_cp_flex_b', fun_cp_flex_b, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) fun_cp_flex_b(:) = 200.0_r8
+    call ncd_io('fun_cp_flex_c', fun_cp_flex_c, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) fun_cp_flex_c(:) = 80.0_r8
+    call ncd_io('FUN_fracfixers', FUN_fracfixers, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv ) FUN_fracfixers(:) = 1.0_r8
        
     call ncd_io('mergetoclmpft', mergetoelmpft, 'read', ncid, readvar=readv)  
     if ( .not. readv ) then

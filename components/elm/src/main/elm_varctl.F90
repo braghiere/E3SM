@@ -352,6 +352,8 @@ module elm_varctl
   logical, public :: use_vichydro        = .false.
   logical, public :: use_century_decomp  = .false.
   logical, public :: use_cn              = .false.
+  logical, public :: use_fun             = .false.
+  logical, public :: use_funp            = .false.
   logical, public :: use_cndv            = .false.
   logical, public :: use_crop            = .false.
   logical, public :: use_snicar_frc      = .false.

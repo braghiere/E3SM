@@ -118,6 +118,8 @@ module VegetationDataType
     integer,  pointer :: species  => null()                        ! c12, c13, c14
     real(r8), pointer :: leafc              (:) => null() ! (gC/m2) leaf C
     real(r8), pointer :: leafc_storage      (:) => null() ! (gC/m2) leaf C storage
+    real(r8), pointer :: leafc_storage_xfer_acc (:) => null() ! (gC/m2) Accumulated leaf C transfer for FUN
+    real(r8), pointer :: storage_cdemand        (:) => null() ! (gC/m2) C from C storage pool for FUN
     real(r8), pointer :: leafc_xfer         (:) => null() ! (gC/m2) leaf C transfer
     real(r8), pointer :: frootc             (:) => null() ! (gC/m2) fine root C
     real(r8), pointer :: frootc_storage     (:) => null() ! (gC/m2) fine root C storage
@@ -168,6 +170,8 @@ module VegetationDataType
 
     real(r8), pointer :: leafn                  (:)   => null()  ! (gN/m2) leaf N
     real(r8), pointer :: leafn_storage          (:)   => null()  ! (gN/m2) leaf N storage
+    real(r8), pointer :: leafn_storage_xfer_acc (:)   => null()  ! (gN/m2) Accumulated leaf N transfer for FUN
+    real(r8), pointer :: storage_ndemand        (:)   => null()  ! (gN/m2) N from N storage pool for FUN
     real(r8), pointer :: leafn_xfer             (:)   => null()  ! (gN/m2) leaf N transfer
     real(r8), pointer :: frootn                 (:)   => null()  ! (gN/m2) fine root N
     real(r8), pointer :: frootn_storage         (:)   => null()  ! (gN/m2) fine root N storage
@@ -256,6 +260,8 @@ module VegetationDataType
     real(r8), pointer :: grainp_xfer            (:)     ! (gP/m2) grain P transfer (crop)
     real(r8), pointer :: leafp                  (:)     ! (gP/m2) leaf P
     real(r8), pointer :: leafp_storage          (:)     ! (gP/m2) leaf P storage
+    real(r8), pointer :: leafp_storage_xfer_acc (:) => null() ! (gP/m2) Accumulated leaf P transfer for FUN
+    real(r8), pointer :: storage_pdemand        (:) => null() ! (gP/m2) P from P storage pool for FUN
     real(r8), pointer :: leafp_xfer             (:)     ! (gP/m2) leaf P transfer
     real(r8), pointer :: frootp                 (:)     ! (gP/m2) fine root P
     real(r8), pointer :: frootp_storage         (:)     ! (gP/m2) fine root P storage
@@ -653,6 +659,38 @@ module VegetationDataType
 
     ! For comparison with RAINFOR wood productivity data
     real(r8), pointer :: agwdnpp                             (:) => null()    !(gC/m2/s) aboveground NPP
+    ! FUN/FUN-P: C costs of N and P acquisition
+    real(r8), pointer :: leafc_to_litter_fun                 (:) => null()    ! (gC/m2/s) leaf C litterfall via FUN N uptake
+    real(r8), pointer :: leafc_to_litter_funp                (:) => null()    ! (gC/m2/s) leaf C litterfall via FUN-P P uptake
+    real(r8), pointer :: npp_Nactive                         (:) => null()    ! (gC/m2/s) C cost of mycorrhizal N uptake
+    real(r8), pointer :: npp_Pactive                         (:) => null()    ! (gC/m2/s) C cost of mycorrhizal P uptake
+    real(r8), pointer :: npp_Nnonmyc                         (:) => null()    ! (gC/m2/s) C cost of non-mycorrhizal N uptake
+    real(r8), pointer :: npp_Pnonmyc                         (:) => null()    ! (gC/m2/s) C cost of non-mycorrhizal P uptake
+    real(r8), pointer :: npp_Nam                             (:) => null()    ! (gC/m2/s) C cost of AM N uptake
+    real(r8), pointer :: npp_Pam                             (:) => null()    ! (gC/m2/s) C cost of AM P uptake
+    real(r8), pointer :: npp_Necm                            (:) => null()    ! (gC/m2/s) C cost of ECM N uptake
+    real(r8), pointer :: npp_Pecm                            (:) => null()    ! (gC/m2/s) C cost of ECM P uptake
+    real(r8), pointer :: npp_Nactive_no3                     (:) => null()    ! (gC/m2/s) C cost of mycorrhizal NO3 uptake
+    real(r8), pointer :: npp_Nactive_nh4                     (:) => null()    ! (gC/m2/s) C cost of mycorrhizal NH4 uptake
+    real(r8), pointer :: npp_Nnonmyc_no3                     (:) => null()    ! (gC/m2/s) C cost of non-myc NO3 uptake
+    real(r8), pointer :: npp_Nnonmyc_nh4                     (:) => null()    ! (gC/m2/s) C cost of non-myc NH4 uptake
+    real(r8), pointer :: npp_Nam_no3                         (:) => null()    ! (gC/m2/s) C cost of AM NO3 uptake
+    real(r8), pointer :: npp_Nam_nh4                         (:) => null()    ! (gC/m2/s) C cost of AM NH4 uptake
+    real(r8), pointer :: npp_Necm_no3                        (:) => null()    ! (gC/m2/s) C cost of ECM NO3 uptake
+    real(r8), pointer :: npp_Necm_nh4                        (:) => null()    ! (gC/m2/s) C cost of ECM NH4 uptake
+    real(r8), pointer :: npp_Nfix                            (:) => null()    ! (gC/m2/s) C cost of symbiotic BNF
+    real(r8), pointer :: npp_Nretrans                        (:) => null()    ! (gC/m2/s) C cost of N retranslocation
+    real(r8), pointer :: npp_Pretrans                        (:) => null()    ! (gC/m2/s) C cost of P retranslocation
+    real(r8), pointer :: npp_Nuptake                         (:) => null()    ! (gC/m2/s) total C spent on N acquisition in FUN
+    real(r8), pointer :: npp_Puptake                         (:) => null()    ! (gC/m2/s) total C spent on P acquisition in FUN-P
+    real(r8), pointer :: npp_growth                          (:) => null()    ! (gC/m2/s) C available for growth after FUN N costs
+    real(r8), pointer :: npp_growth_p                        (:) => null()    ! (gC/m2/s) C available for growth after FUN-P P costs
+    real(r8), pointer :: npp_burnedoff                       (:) => null()    ! (gC/m2/s) C unavailable for N uptake (FUN)
+    real(r8), pointer :: npp_burnedoff_p                     (:) => null()    ! (gC/m2/s) C unavailable for P uptake (FUN-P)
+    real(r8), pointer :: leafc_change                        (:) => null()    ! (gC/m2/s) C used from leaves for FUN N
+    real(r8), pointer :: soilc_change                        (:) => null()    ! (gC/m2/s) C used from soil for FUN N
+    real(r8), pointer :: leafc_change_p                      (:) => null()    ! (gC/m2/s) C used from leaves for FUN-P P
+    real(r8), pointer :: soilc_change_p                      (:) => null()    ! (gC/m2/s) C used from soil for FUN-P P
 
   contains
     procedure, public :: Init       => veg_cf_init
@@ -843,6 +881,39 @@ module VegetationDataType
     real(r8), pointer :: fire_nloss_litter                   (:)   => null()  ! total nloss from veg to litter pool due to fire
     real(r8), pointer :: hrv_nloss_litter                    (:)   => null()  ! total nloss from veg to litter pool due to harvest mortality
     real(r8), pointer :: sen_nloss_litter                    (:)   => null()  ! total nloss from veg to litter pool due to senescence
+    ! FUN: N uptake pathways and demand partitioning
+    real(r8), pointer :: plant_ndemand_retrans               (:)   => null()  ! (gN/m2/s) N demand met by retranslocation
+    real(r8), pointer :: plant_ndemand_season                (:)   => null()  ! (gN/m2/s) N demand for seasonal retranslocation
+    real(r8), pointer :: plant_ndemand_stress                (:)   => null()  ! (gN/m2/s) N demand for stress retranslocation
+    real(r8), pointer :: Nactive                             (:)   => null()  ! (gN/m2/s) N acquired by mycorrhizal uptake
+    real(r8), pointer :: Nnonmyc                             (:)   => null()  ! (gN/m2/s) N acquired by non-mycorrhizal uptake
+    real(r8), pointer :: Nam                                 (:)   => null()  ! (gN/m2/s) N acquired by AM plant
+    real(r8), pointer :: Necm                                (:)   => null()  ! (gN/m2/s) N acquired by ECM plant
+    real(r8), pointer :: Nactive_no3                         (:)   => null()  ! (gN/m2/s) N acquired by mycorrhizal NO3 uptake
+    real(r8), pointer :: Nactive_nh4                         (:)   => null()  ! (gN/m2/s) N acquired by mycorrhizal NH4 uptake
+    real(r8), pointer :: Nnonmyc_no3                         (:)   => null()  ! (gN/m2/s) N acquired by non-myc NO3 uptake
+    real(r8), pointer :: Nnonmyc_nh4                         (:)   => null()  ! (gN/m2/s) N acquired by non-myc NH4 uptake
+    real(r8), pointer :: Nam_no3                             (:)   => null()  ! (gN/m2/s) N acquired by AM NO3 uptake
+    real(r8), pointer :: Nam_nh4                             (:)   => null()  ! (gN/m2/s) N acquired by AM NH4 uptake
+    real(r8), pointer :: Necm_no3                            (:)   => null()  ! (gN/m2/s) N acquired by ECM NO3 uptake
+    real(r8), pointer :: Necm_nh4                            (:)   => null()  ! (gN/m2/s) N acquired by ECM NH4 uptake
+    real(r8), pointer :: Nfix                                (:)   => null()  ! (gN/m2/s) N acquired by symbiotic BNF
+    real(r8), pointer :: Npassive                            (:)   => null()  ! (gN/m2/s) N acquired by passive uptake
+    real(r8), pointer :: Nretrans                            (:)   => null()  ! (gN/m2/s) N acquired by retranslocation
+    real(r8), pointer :: Nretrans_org                        (:)   => null()  ! (gN/m2/s) N retranslocated (organic)
+    real(r8), pointer :: Nretrans_season                     (:)   => null()  ! (gN/m2/s) N retranslocated (seasonal deciduous)
+    real(r8), pointer :: Nretrans_stress                     (:)   => null()  ! (gN/m2/s) N retranslocated (stress deciduous)
+    real(r8), pointer :: Nuptake                             (:)   => null()  ! (gN/m2/s) total N uptake in FUN
+    real(r8), pointer :: sminn_to_plant_fun                  (:)   => null()  ! (gN/m2/s) total soil N uptake via FUN
+    real(r8), pointer :: sminn_to_plant_fun_vr               (:,:) => null()  ! (gN/m2/s) layer-level soil N uptake via FUN
+    real(r8), pointer :: sminn_to_plant_fun_no3_vr           (:,:) => null()  ! (gN/m2/s) layer NO3 uptake via FUN
+    real(r8), pointer :: sminn_to_plant_fun_nh4_vr           (:,:) => null()  ! (gN/m2/s) layer NH4 uptake via FUN
+    real(r8), pointer :: cost_nfix                           (:)   => null()  ! (gC/gN) average cost of N fixation
+    real(r8), pointer :: cost_nactive                        (:)   => null()  ! (gC/gN) average cost of active N uptake
+    real(r8), pointer :: cost_nretrans                       (:)   => null()  ! (gC/gN) average cost of N retranslocation
+    real(r8), pointer :: cost_nnonmyc                        (:)   => null()  ! (gC/gN) average cost of non-myc N uptake
+    real(r8), pointer :: nuptake_npp_fraction                (:)   => null()  ! (fraction) fraction of NPP spent on N acquisition
+    real(r8), pointer :: free_retransn_to_npool              (:)   => null()  ! (gN/m2/s) free retranslocated N deployed to npool
   contains
     procedure, public :: Init      => veg_nf_init
     procedure, public :: Restart   => veg_nf_restart
@@ -957,6 +1028,7 @@ module VegetationDataType
     real(r8), pointer :: frootp_to_retransp                  (:)     ! fine root P to retranslocated P pool (gP/m2/s)
     real(r8), pointer :: frootp_to_litter                    (:)     ! fine root P litterfall (gP/m2/s)
     real(r8), pointer :: retransp_to_ppool                   (:)     ! deployment of retranslocated P (gP/m2/s)
+    real(r8), pointer :: free_retransp_to_ppool              (:)     ! (gP/m2/s) free retranslocated P deployed to ppool (FUN-P)
     real(r8), pointer :: sminp_to_ppool                      (:)     ! deployment of soil mineral P uptake (gP/m2/s)
     real(r8), pointer :: ppool_to_grainp                     (:)     ! allocation to grain P for prognostic crop (gP/m2/s)
     real(r8), pointer :: ppool_to_grainp_storage             (:)     ! allocation to grain P storage for prognostic crop (gP/m2/s)
@@ -1009,6 +1081,26 @@ module VegetationDataType
     real(r8), pointer :: fire_ploss_litter                   (:)     ! total ploss from veg to litter pool due to fire
     real(r8), pointer :: hrv_ploss_litter                    (:)     ! total ploss from veg to litter pool due to harvest mortality
     real(r8), pointer :: sen_ploss_litter                    (:)     ! total ploss from veg to litter pool due to senescence
+    ! FUN-P: P uptake pathways and demand partitioning
+    real(r8), pointer :: plant_pdemand_retrans               (:)   => null()  ! (gP/m2/s) P demand met by retranslocation
+    real(r8), pointer :: plant_pdemand_season                (:)   => null()  ! (gP/m2/s) P demand for seasonal retranslocation
+    real(r8), pointer :: plant_pdemand_stress                (:)   => null()  ! (gP/m2/s) P demand for stress retranslocation
+    real(r8), pointer :: Pactive                             (:)   => null()  ! (gP/m2/s) P acquired by mycorrhizal uptake
+    real(r8), pointer :: Pnonmyc                             (:)   => null()  ! (gP/m2/s) P acquired by non-mycorrhizal uptake
+    real(r8), pointer :: Pam                                 (:)   => null()  ! (gP/m2/s) P acquired by AM plant
+    real(r8), pointer :: Pecm                                (:)   => null()  ! (gP/m2/s) P acquired by ECM plant
+    real(r8), pointer :: Ppassive                            (:)   => null()  ! (gP/m2/s) P acquired by passive uptake
+    real(r8), pointer :: Pretrans                            (:)   => null()  ! (gP/m2/s) P acquired by retranslocation
+    real(r8), pointer :: Pretrans_org                        (:)   => null()  ! (gP/m2/s) P retranslocated (organic)
+    real(r8), pointer :: Pretrans_season                     (:)   => null()  ! (gP/m2/s) P retranslocated (seasonal deciduous)
+    real(r8), pointer :: Pretrans_stress                     (:)   => null()  ! (gP/m2/s) P retranslocated (stress deciduous)
+    real(r8), pointer :: Puptake                             (:)   => null()  ! (gP/m2/s) total P uptake in FUN-P
+    real(r8), pointer :: sminp_to_plant_fun                  (:)   => null()  ! (gP/m2/s) total soil P uptake via FUN-P
+    real(r8), pointer :: sminp_to_plant_fun_vr               (:,:) => null()  ! (gP/m2/s) layer-level soil P uptake via FUN-P
+    real(r8), pointer :: cost_pactive                        (:)   => null()  ! (gC/gP) average cost of active P uptake
+    real(r8), pointer :: cost_pretrans                       (:)   => null()  ! (gC/gP) average cost of P retranslocation
+    real(r8), pointer :: cost_pnonmyc                        (:)   => null()  ! (gC/gP) average cost of non-myc P uptake
+    real(r8), pointer :: puptake_npp_fraction                (:)   => null()  ! (fraction) fraction of NPP spent on P acquisition
   contains
     procedure, public :: Init      => veg_pf_init
     procedure, public :: Restart   => veg_pf_restart
@@ -1919,6 +2011,8 @@ module VegetationDataType
     if ( .not. use_fates ) then
        allocate(this%leafc              (begp :endp))   ;  this%leafc              (:)   = spval
        allocate(this%leafc_storage      (begp :endp))   ;  this%leafc_storage      (:)   = spval
+       allocate(this%leafc_storage_xfer_acc (begp:endp)) ; this%leafc_storage_xfer_acc(:) = spval
+       allocate(this%storage_cdemand        (begp:endp)) ; this%storage_cdemand       (:) = spval
        allocate(this%leafc_xfer         (begp :endp))   ;  this%leafc_xfer         (:)   = spval
        allocate(this%frootc             (begp :endp))   ;  this%frootc             (:)   = spval
        allocate(this%frootc_storage     (begp :endp))   ;  this%frootc_storage     (:)   = spval
@@ -3684,6 +3778,8 @@ module VegetationDataType
     !-----------------------------------------------------------------------
     allocate(this%leafn                  (begp:endp))           ; this%leafn               (:)   = spval
     allocate(this%leafn_storage          (begp:endp))           ; this%leafn_storage       (:)   = spval
+    allocate(this%leafn_storage_xfer_acc (begp:endp))           ; this%leafn_storage_xfer_acc(:) = spval
+    allocate(this%storage_ndemand        (begp:endp))           ; this%storage_ndemand       (:) = spval
     allocate(this%leafn_xfer             (begp:endp))           ; this%leafn_xfer          (:)   = spval
     allocate(this%frootn                 (begp:endp))           ; this%frootn              (:)   = spval
     allocate(this%frootn_storage         (begp:endp))           ; this%frootn_storage      (:)   = spval
@@ -4405,6 +4501,8 @@ module VegetationDataType
     allocate(this%grainp_xfer        (begp:endp)) ; this%grainp_xfer        (:) = spval
     allocate(this%leafp              (begp:endp)) ; this%leafp              (:) = spval
     allocate(this%leafp_storage      (begp:endp)) ; this%leafp_storage      (:) = spval
+    allocate(this%leafp_storage_xfer_acc (begp:endp)) ; this%leafp_storage_xfer_acc(:) = spval
+    allocate(this%storage_pdemand        (begp:endp)) ; this%storage_pdemand       (:) = spval
     allocate(this%leafp_xfer         (begp:endp)) ; this%leafp_xfer         (:) = spval
     allocate(this%frootp             (begp:endp)) ; this%frootp             (:) = spval
     allocate(this%frootp_storage     (begp:endp)) ; this%frootp_storage     (:) = spval
@@ -5883,6 +5981,38 @@ module VegetationDataType
     allocate(this%tempavg_agnpp                       (begp:endp)) ;    this%tempavg_agnpp                        (:) = spval
     allocate(this%tempavg_bgnpp                       (begp:endp)) ;    this%tempavg_bgnpp                        (:) = spval
     allocate(this%agwdnpp                             (begp:endp)) ;    this%agwdnpp                              (:) = spval
+    ! FUN/FUN-P carbon flux fields
+    allocate(this%leafc_to_litter_fun                 (begp:endp)) ;    this%leafc_to_litter_fun                  (:) = 0._r8
+    allocate(this%leafc_to_litter_funp                (begp:endp)) ;    this%leafc_to_litter_funp                 (:) = 0._r8
+    allocate(this%npp_Nactive                         (begp:endp)) ;    this%npp_Nactive                          (:) = 0._r8
+    allocate(this%npp_Pactive                         (begp:endp)) ;    this%npp_Pactive                          (:) = 0._r8
+    allocate(this%npp_Nnonmyc                         (begp:endp)) ;    this%npp_Nnonmyc                          (:) = 0._r8
+    allocate(this%npp_Pnonmyc                         (begp:endp)) ;    this%npp_Pnonmyc                          (:) = 0._r8
+    allocate(this%npp_Nam                             (begp:endp)) ;    this%npp_Nam                              (:) = 0._r8
+    allocate(this%npp_Pam                             (begp:endp)) ;    this%npp_Pam                              (:) = 0._r8
+    allocate(this%npp_Necm                            (begp:endp)) ;    this%npp_Necm                             (:) = 0._r8
+    allocate(this%npp_Pecm                            (begp:endp)) ;    this%npp_Pecm                             (:) = 0._r8
+    allocate(this%npp_Nactive_no3                     (begp:endp)) ;    this%npp_Nactive_no3                      (:) = 0._r8
+    allocate(this%npp_Nactive_nh4                     (begp:endp)) ;    this%npp_Nactive_nh4                      (:) = 0._r8
+    allocate(this%npp_Nnonmyc_no3                     (begp:endp)) ;    this%npp_Nnonmyc_no3                      (:) = 0._r8
+    allocate(this%npp_Nnonmyc_nh4                     (begp:endp)) ;    this%npp_Nnonmyc_nh4                      (:) = 0._r8
+    allocate(this%npp_Nam_no3                         (begp:endp)) ;    this%npp_Nam_no3                          (:) = 0._r8
+    allocate(this%npp_Nam_nh4                         (begp:endp)) ;    this%npp_Nam_nh4                          (:) = 0._r8
+    allocate(this%npp_Necm_no3                        (begp:endp)) ;    this%npp_Necm_no3                         (:) = 0._r8
+    allocate(this%npp_Necm_nh4                        (begp:endp)) ;    this%npp_Necm_nh4                         (:) = 0._r8
+    allocate(this%npp_Nfix                            (begp:endp)) ;    this%npp_Nfix                             (:) = 0._r8
+    allocate(this%npp_Nretrans                        (begp:endp)) ;    this%npp_Nretrans                         (:) = 0._r8
+    allocate(this%npp_Pretrans                        (begp:endp)) ;    this%npp_Pretrans                         (:) = 0._r8
+    allocate(this%npp_Nuptake                         (begp:endp)) ;    this%npp_Nuptake                          (:) = 0._r8
+    allocate(this%npp_Puptake                         (begp:endp)) ;    this%npp_Puptake                          (:) = 0._r8
+    allocate(this%npp_growth                          (begp:endp)) ;    this%npp_growth                           (:) = 0._r8
+    allocate(this%npp_growth_p                        (begp:endp)) ;    this%npp_growth_p                         (:) = 0._r8
+    allocate(this%npp_burnedoff                       (begp:endp)) ;    this%npp_burnedoff                        (:) = 0._r8
+    allocate(this%npp_burnedoff_p                     (begp:endp)) ;    this%npp_burnedoff_p                      (:) = 0._r8
+    allocate(this%leafc_change                        (begp:endp)) ;    this%leafc_change                         (:) = 0._r8
+    allocate(this%soilc_change                        (begp:endp)) ;    this%soilc_change                         (:) = 0._r8
+    allocate(this%leafc_change_p                      (begp:endp)) ;    this%leafc_change_p                       (:) = 0._r8
+    allocate(this%soilc_change_p                      (begp:endp)) ;    this%soilc_change_p                       (:) = 0._r8
     allocate(this%allocation_leaf                     (begp:endp)) ;    this%allocation_leaf                      (:) = spval
     allocate(this%allocation_stem                     (begp:endp)) ;    this%allocation_stem                      (:) = spval
     allocate(this%allocation_froot                    (begp:endp)) ;    this%allocation_froot                     (:) = spval
@@ -8759,6 +8889,37 @@ module VegetationDataType
     ! !ARGUMENTS:
     class(vegetation_carbon_flux) :: this
     !------------------------------------------------------------------------
+    if (associated(this%leafc_to_litter_fun))     deallocate(this%leafc_to_litter_fun)
+    if (associated(this%leafc_to_litter_funp))    deallocate(this%leafc_to_litter_funp)
+    if (associated(this%npp_Nactive))             deallocate(this%npp_Nactive)
+    if (associated(this%npp_Pactive))             deallocate(this%npp_Pactive)
+    if (associated(this%npp_Nnonmyc))             deallocate(this%npp_Nnonmyc)
+    if (associated(this%npp_Pnonmyc))             deallocate(this%npp_Pnonmyc)
+    if (associated(this%npp_Nam))                 deallocate(this%npp_Nam)
+    if (associated(this%npp_Pam))                 deallocate(this%npp_Pam)
+    if (associated(this%npp_Necm))                deallocate(this%npp_Necm)
+    if (associated(this%npp_Pecm))                deallocate(this%npp_Pecm)
+    if (associated(this%npp_Nactive_no3))         deallocate(this%npp_Nactive_no3)
+    if (associated(this%npp_Nactive_nh4))         deallocate(this%npp_Nactive_nh4)
+    if (associated(this%npp_Nnonmyc_no3))         deallocate(this%npp_Nnonmyc_no3)
+    if (associated(this%npp_Nnonmyc_nh4))         deallocate(this%npp_Nnonmyc_nh4)
+    if (associated(this%npp_Nam_no3))             deallocate(this%npp_Nam_no3)
+    if (associated(this%npp_Nam_nh4))             deallocate(this%npp_Nam_nh4)
+    if (associated(this%npp_Necm_no3))            deallocate(this%npp_Necm_no3)
+    if (associated(this%npp_Necm_nh4))            deallocate(this%npp_Necm_nh4)
+    if (associated(this%npp_Nfix))                deallocate(this%npp_Nfix)
+    if (associated(this%npp_Nretrans))            deallocate(this%npp_Nretrans)
+    if (associated(this%npp_Pretrans))            deallocate(this%npp_Pretrans)
+    if (associated(this%npp_Nuptake))             deallocate(this%npp_Nuptake)
+    if (associated(this%npp_Puptake))             deallocate(this%npp_Puptake)
+    if (associated(this%npp_growth))              deallocate(this%npp_growth)
+    if (associated(this%npp_growth_p))            deallocate(this%npp_growth_p)
+    if (associated(this%npp_burnedoff))           deallocate(this%npp_burnedoff)
+    if (associated(this%npp_burnedoff_p))         deallocate(this%npp_burnedoff_p)
+    if (associated(this%leafc_change))            deallocate(this%leafc_change)
+    if (associated(this%soilc_change))            deallocate(this%soilc_change)
+    if (associated(this%leafc_change_p))          deallocate(this%leafc_change_p)
+    if (associated(this%soilc_change_p))          deallocate(this%soilc_change_p)
 
   end subroutine veg_cf_clean
 
@@ -8943,6 +9104,39 @@ module VegetationDataType
     allocate(this%fire_nloss_litter                   (begp:endp)) ; this%fire_nloss_litter                   (:) = spval
     allocate(this%hrv_nloss_litter                    (begp:endp)) ; this%hrv_nloss_litter                    (:) = spval
     allocate(this%sen_nloss_litter                    (begp:endp)) ; this%sen_nloss_litter                    (:) = spval
+    ! FUN nitrogen flux fields
+    allocate(this%plant_ndemand_retrans               (begp:endp)) ; this%plant_ndemand_retrans               (:) = 0._r8
+    allocate(this%plant_ndemand_season                (begp:endp)) ; this%plant_ndemand_season                (:) = 0._r8
+    allocate(this%plant_ndemand_stress                (begp:endp)) ; this%plant_ndemand_stress                (:) = 0._r8
+    allocate(this%Nactive                             (begp:endp)) ; this%Nactive                             (:) = 0._r8
+    allocate(this%Nnonmyc                             (begp:endp)) ; this%Nnonmyc                             (:) = 0._r8
+    allocate(this%Nam                                 (begp:endp)) ; this%Nam                                 (:) = 0._r8
+    allocate(this%Necm                                (begp:endp)) ; this%Necm                                (:) = 0._r8
+    allocate(this%Nactive_no3                         (begp:endp)) ; this%Nactive_no3                         (:) = 0._r8
+    allocate(this%Nactive_nh4                         (begp:endp)) ; this%Nactive_nh4                         (:) = 0._r8
+    allocate(this%Nnonmyc_no3                         (begp:endp)) ; this%Nnonmyc_no3                         (:) = 0._r8
+    allocate(this%Nnonmyc_nh4                         (begp:endp)) ; this%Nnonmyc_nh4                         (:) = 0._r8
+    allocate(this%Nam_no3                             (begp:endp)) ; this%Nam_no3                             (:) = 0._r8
+    allocate(this%Nam_nh4                             (begp:endp)) ; this%Nam_nh4                             (:) = 0._r8
+    allocate(this%Necm_no3                            (begp:endp)) ; this%Necm_no3                            (:) = 0._r8
+    allocate(this%Necm_nh4                            (begp:endp)) ; this%Necm_nh4                            (:) = 0._r8
+    allocate(this%Nfix                                (begp:endp)) ; this%Nfix                                (:) = 0._r8
+    allocate(this%Npassive                            (begp:endp)) ; this%Npassive                            (:) = 0._r8
+    allocate(this%Nretrans                            (begp:endp)) ; this%Nretrans                            (:) = 0._r8
+    allocate(this%Nretrans_org                        (begp:endp)) ; this%Nretrans_org                        (:) = 0._r8
+    allocate(this%Nretrans_season                     (begp:endp)) ; this%Nretrans_season                     (:) = 0._r8
+    allocate(this%Nretrans_stress                     (begp:endp)) ; this%Nretrans_stress                     (:) = 0._r8
+    allocate(this%Nuptake                             (begp:endp)) ; this%Nuptake                             (:) = 0._r8
+    allocate(this%sminn_to_plant_fun                  (begp:endp)) ; this%sminn_to_plant_fun                  (:) = 0._r8
+    allocate(this%sminn_to_plant_fun_vr               (begp:endp,1:nlevdecomp)) ; this%sminn_to_plant_fun_vr  (:,:) = 0._r8
+    allocate(this%sminn_to_plant_fun_no3_vr           (begp:endp,1:nlevdecomp)) ; this%sminn_to_plant_fun_no3_vr(:,:) = 0._r8
+    allocate(this%sminn_to_plant_fun_nh4_vr           (begp:endp,1:nlevdecomp)) ; this%sminn_to_plant_fun_nh4_vr(:,:) = 0._r8
+    allocate(this%cost_nfix                           (begp:endp)) ; this%cost_nfix                           (:) = 0._r8
+    allocate(this%cost_nactive                        (begp:endp)) ; this%cost_nactive                        (:) = 0._r8
+    allocate(this%cost_nretrans                       (begp:endp)) ; this%cost_nretrans                       (:) = 0._r8
+    allocate(this%cost_nnonmyc                        (begp:endp)) ; this%cost_nnonmyc                        (:) = 0._r8
+    allocate(this%nuptake_npp_fraction                (begp:endp)) ; this%nuptake_npp_fraction                (:) = 0._r8
+    allocate(this%free_retransn_to_npool              (begp:endp)) ; this%free_retransn_to_npool              (:) = 0._r8
 
     !-----------------------------------------------------------------------
     ! initialize history fields for select members of veg_nf
@@ -9845,6 +10039,38 @@ module VegetationDataType
     ! !ARGUMENTS:
     class(vegetation_nitrogen_flux) :: this
     !------------------------------------------------------------------------
+    if (associated(this%plant_ndemand_retrans))         deallocate(this%plant_ndemand_retrans)
+    if (associated(this%plant_ndemand_season))          deallocate(this%plant_ndemand_season)
+    if (associated(this%plant_ndemand_stress))          deallocate(this%plant_ndemand_stress)
+    if (associated(this%Nactive))                       deallocate(this%Nactive)
+    if (associated(this%Nnonmyc))                       deallocate(this%Nnonmyc)
+    if (associated(this%Nam))                           deallocate(this%Nam)
+    if (associated(this%Necm))                          deallocate(this%Necm)
+    if (associated(this%Nactive_no3))                   deallocate(this%Nactive_no3)
+    if (associated(this%Nactive_nh4))                   deallocate(this%Nactive_nh4)
+    if (associated(this%Nnonmyc_no3))                   deallocate(this%Nnonmyc_no3)
+    if (associated(this%Nnonmyc_nh4))                   deallocate(this%Nnonmyc_nh4)
+    if (associated(this%Nam_no3))                       deallocate(this%Nam_no3)
+    if (associated(this%Nam_nh4))                       deallocate(this%Nam_nh4)
+    if (associated(this%Necm_no3))                      deallocate(this%Necm_no3)
+    if (associated(this%Necm_nh4))                      deallocate(this%Necm_nh4)
+    if (associated(this%Nfix))                          deallocate(this%Nfix)
+    if (associated(this%Npassive))                      deallocate(this%Npassive)
+    if (associated(this%Nretrans))                      deallocate(this%Nretrans)
+    if (associated(this%Nretrans_org))                  deallocate(this%Nretrans_org)
+    if (associated(this%Nretrans_season))               deallocate(this%Nretrans_season)
+    if (associated(this%Nretrans_stress))               deallocate(this%Nretrans_stress)
+    if (associated(this%Nuptake))                       deallocate(this%Nuptake)
+    if (associated(this%sminn_to_plant_fun))            deallocate(this%sminn_to_plant_fun)
+    if (associated(this%sminn_to_plant_fun_vr))         deallocate(this%sminn_to_plant_fun_vr)
+    if (associated(this%sminn_to_plant_fun_no3_vr))     deallocate(this%sminn_to_plant_fun_no3_vr)
+    if (associated(this%sminn_to_plant_fun_nh4_vr))     deallocate(this%sminn_to_plant_fun_nh4_vr)
+    if (associated(this%cost_nfix))                     deallocate(this%cost_nfix)
+    if (associated(this%cost_nactive))                  deallocate(this%cost_nactive)
+    if (associated(this%cost_nretrans))                 deallocate(this%cost_nretrans)
+    if (associated(this%cost_nnonmyc))                  deallocate(this%cost_nnonmyc)
+    if (associated(this%nuptake_npp_fraction))          deallocate(this%nuptake_npp_fraction)
+    if (associated(this%free_retransn_to_npool))        deallocate(this%free_retransn_to_npool)
 
   end subroutine veg_nf_clean
 
@@ -9965,6 +10191,7 @@ module VegetationDataType
     allocate(this%frootp_to_retransp                  (begp:endp)) ; this%frootp_to_retransp                  (:) = spval
     allocate(this%frootp_to_litter                    (begp:endp)) ; this%frootp_to_litter                    (:) = spval
     allocate(this%retransp_to_ppool                   (begp:endp)) ; this%retransp_to_ppool                   (:) = spval
+    allocate(this%free_retransp_to_ppool              (begp:endp)) ; this%free_retransp_to_ppool              (:) = 0._r8
     allocate(this%sminp_to_ppool                      (begp:endp)) ; this%sminp_to_ppool                      (:) = spval
     allocate(this%biochem_pmin_to_plant               (begp:endp)) ; this%biochem_pmin_to_plant               (:) = spval
     allocate(this%ppool_to_leafp                      (begp:endp)) ; this%ppool_to_leafp                      (:) = spval
@@ -10021,11 +10248,26 @@ module VegetationDataType
     allocate(this%fire_ploss_litter                   (begp:endp)) ; this%fire_ploss_litter                   (:) = spval
     allocate(this%hrv_ploss_litter                    (begp:endp)) ; this%hrv_ploss_litter                    (:) = spval
     allocate(this%sen_ploss_litter                    (begp:endp)) ; this%sen_ploss_litter                    (:) = spval
-
-
-    !-----------------------------------------------------------------------
-    ! initialize history fields for select members of veg_pf
-    !-----------------------------------------------------------------------
+    ! FUN-P phosphorus flux fields
+    allocate(this%plant_pdemand_retrans               (begp:endp)) ; this%plant_pdemand_retrans               (:) = 0._r8
+    allocate(this%plant_pdemand_season                (begp:endp)) ; this%plant_pdemand_season                (:) = 0._r8
+    allocate(this%plant_pdemand_stress                (begp:endp)) ; this%plant_pdemand_stress                (:) = 0._r8
+    allocate(this%Pactive                             (begp:endp)) ; this%Pactive                             (:) = 0._r8
+    allocate(this%Pnonmyc                             (begp:endp)) ; this%Pnonmyc                             (:) = 0._r8
+    allocate(this%Pam                                 (begp:endp)) ; this%Pam                                 (:) = 0._r8
+    allocate(this%Pecm                                (begp:endp)) ; this%Pecm                                (:) = 0._r8
+    allocate(this%Ppassive                            (begp:endp)) ; this%Ppassive                            (:) = 0._r8
+    allocate(this%Pretrans                            (begp:endp)) ; this%Pretrans                            (:) = 0._r8
+    allocate(this%Pretrans_org                        (begp:endp)) ; this%Pretrans_org                        (:) = 0._r8
+    allocate(this%Pretrans_season                     (begp:endp)) ; this%Pretrans_season                     (:) = 0._r8
+    allocate(this%Pretrans_stress                     (begp:endp)) ; this%Pretrans_stress                     (:) = 0._r8
+    allocate(this%Puptake                             (begp:endp)) ; this%Puptake                             (:) = 0._r8
+    allocate(this%sminp_to_plant_fun                  (begp:endp)) ; this%sminp_to_plant_fun                  (:) = 0._r8
+    allocate(this%sminp_to_plant_fun_vr               (begp:endp,1:nlevdecomp)) ; this%sminp_to_plant_fun_vr  (:,:) = 0._r8
+    allocate(this%cost_pactive                        (begp:endp)) ; this%cost_pactive                        (:) = 0._r8
+    allocate(this%cost_pretrans                       (begp:endp)) ; this%cost_pretrans                       (:) = 0._r8
+    allocate(this%cost_pnonmyc                        (begp:endp)) ; this%cost_pnonmyc                        (:) = 0._r8
+    allocate(this%puptake_npp_fraction                (begp:endp)) ; this%puptake_npp_fraction                (:) = 0._r8
     this%m_leafp_to_litter(begp:endp) = spval
     call hist_addfld1d (fname='M_LEAFP_TO_LITTER', units='gP/m^2/s', &
          avgflag='A', long_name='leaf P mortality', &
@@ -10902,6 +11144,26 @@ module VegetationDataType
     ! !ARGUMENTS:
     class(vegetation_phosphorus_flux) :: this
     !-----------------------------------------------------------------------
+    if (associated(this%plant_pdemand_retrans))         deallocate(this%plant_pdemand_retrans)
+    if (associated(this%plant_pdemand_season))          deallocate(this%plant_pdemand_season)
+    if (associated(this%plant_pdemand_stress))          deallocate(this%plant_pdemand_stress)
+    if (associated(this%Pactive))                       deallocate(this%Pactive)
+    if (associated(this%Pnonmyc))                       deallocate(this%Pnonmyc)
+    if (associated(this%Pam))                           deallocate(this%Pam)
+    if (associated(this%Pecm))                          deallocate(this%Pecm)
+    if (associated(this%Ppassive))                      deallocate(this%Ppassive)
+    if (associated(this%Pretrans))                      deallocate(this%Pretrans)
+    if (associated(this%Pretrans_org))                  deallocate(this%Pretrans_org)
+    if (associated(this%Pretrans_season))               deallocate(this%Pretrans_season)
+    if (associated(this%Pretrans_stress))               deallocate(this%Pretrans_stress)
+    if (associated(this%Puptake))                       deallocate(this%Puptake)
+    if (associated(this%sminp_to_plant_fun))            deallocate(this%sminp_to_plant_fun)
+    if (associated(this%sminp_to_plant_fun_vr))         deallocate(this%sminp_to_plant_fun_vr)
+    if (associated(this%cost_pactive))                  deallocate(this%cost_pactive)
+    if (associated(this%cost_pretrans))                 deallocate(this%cost_pretrans)
+    if (associated(this%cost_pnonmyc))                  deallocate(this%cost_pnonmyc)
+    if (associated(this%puptake_npp_fraction))          deallocate(this%puptake_npp_fraction)
+    if (associated(this%free_retransp_to_ppool))        deallocate(this%free_retransp_to_ppool)
 
   end subroutine veg_pf_clean
 

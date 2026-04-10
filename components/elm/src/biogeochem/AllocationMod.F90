@@ -384,6 +384,7 @@ contains
     use elm_varctl      , only : carbon_only          !
     use elm_varctl      , only : carbonnitrogen_only  !
     use elm_varctl      , only : carbonphosphorus_only!
+    use elm_varctl      , only : use_fun, use_funp
     use pftvarcon        , only: npcropmin, declfact, bfact, aleaff, arootf, astemf, noveg
     use pftvarcon        , only: arooti, fleafi, allconsl, allconss, grperc, grpnow, nsoybean
     use pftvarcon        , only: percrop
@@ -759,16 +760,23 @@ contains
 
                   if (ivt(p) /= nsoybean .or. astem(p) == astemf(ivt(p)) .or. peaklai(p) == 1._r8) then
                      if (grain_flag(p) == 0._r8) then
-                        t1 = 1 / dt
-                        leafn_to_retransn(p) = t1 * ((leafc(p) / leafcn(ivt(p))) - (leafc(p) / &
-                             fleafcn(ivt(p))))
-                        livestemn_to_retransn(p) = t1 * ((livestemc(p) / livewdcn(ivt(p))) - (livestemc(p) / &
-                             fstemcn(ivt(p))))
-                        frootn_to_retransn(p) = 0._r8
-                        if (ffrootcn(ivt(p)) > 0._r8) then
-                           frootn_to_retransn(p) = t1 * ((frootc(p) / frootcn(ivt(p))) - (frootc(p) / &
-                                ffrootcn(ivt(p))))
-                        end if
+                        if (.not. use_fun) then
+                           ! Standard CN: compute N retranslocation fluxes here
+                           t1 = 1 / dt
+                           leafn_to_retransn(p) = t1 * ((leafc(p) / leafcn(ivt(p))) - (leafc(p) / &
+                                fleafcn(ivt(p))))
+                           livestemn_to_retransn(p) = t1 * ((livestemc(p) / livewdcn(ivt(p))) - (livestemc(p) / &
+                                fstemcn(ivt(p))))
+                           frootn_to_retransn(p) = 0._r8
+                           if (ffrootcn(ivt(p)) > 0._r8) then
+                              frootn_to_retransn(p) = t1 * ((frootc(p) / frootcn(ivt(p))) - (frootc(p) / &
+                                   ffrootcn(ivt(p))))
+                           end if
+                        else
+                           ! FUN: leaf N retranslocation handled in PhenologyMod
+                           frootn_to_retransn(p) = 0._r8
+                           livestemn_to_retransn(p) = 0._r8
+                        end if ! use_fun
                         grain_flag(p) = 1._r8
                      end if
                   end if
@@ -815,27 +823,53 @@ contains
          ! determine N requirements
          ! determine P requirements   -X. YANG
 
-         if (woody(ivt(p)) == 1.0_r8) then
-            c_allometry(p) = (1._r8+g1)*(1._r8+f1+f3*(1._r8+f2))
-            n_allometry(p) = 1._r8/cnl + f1/cnfr + (f3*f4*(1._r8+f2))/cnlw + &
-                 (f3*(1._r8-f4)*(1._r8+f2))/cndw
-            p_allometry(p) = 1._r8/cpl + f1/cpfr + (f3*f4*(1._r8+f2))/cplw + &
-                 (f3*(1._r8-f4)*(1._r8+f2))/cpdw
+         if (.not. use_fun) then
+            ! Standard CN: c_allometry includes maintenance respiration factor g1
+            if (woody(ivt(p)) == 1.0_r8) then
+               c_allometry(p) = (1._r8+g1)*(1._r8+f1+f3*(1._r8+f2))
+               n_allometry(p) = 1._r8/cnl + f1/cnfr + (f3*f4*(1._r8+f2))/cnlw + &
+                    (f3*(1._r8-f4)*(1._r8+f2))/cndw
+               p_allometry(p) = 1._r8/cpl + f1/cpfr + (f3*f4*(1._r8+f2))/cplw + &
+                    (f3*(1._r8-f4)*(1._r8+f2))/cpdw
 
-         else if (ivt(p) >= npcropmin) then ! skip generic crops
-            cng = graincn(ivt(p))
-            cpg = graincp(ivt(p))
-            c_allometry(p) = (1._r8+g1)*(1._r8+f1+f5+f3*(1._r8+f2))
-            n_allometry(p) = 1._r8/cnl + f1/cnfr + f5/cng + (f3*f4*(1._r8+f2))/cnlw + &
-                 (f3*(1._r8-f4)*(1._r8+f2))/cndw
-            p_allometry(p) = 1._r8/cpl + f1/cpfr + f5/cpg + (f3*f4*(1._r8+f2))/cplw + &
-                 (f3*(1._r8-f4)*(1._r8+f2))/cpdw
+            else if (ivt(p) >= npcropmin) then ! skip generic crops
+               cng = graincn(ivt(p))
+               cpg = graincp(ivt(p))
+               c_allometry(p) = (1._r8+g1)*(1._r8+f1+f5+f3*(1._r8+f2))
+               n_allometry(p) = 1._r8/cnl + f1/cnfr + f5/cng + (f3*f4*(1._r8+f2))/cnlw + &
+                    (f3*(1._r8-f4)*(1._r8+f2))/cndw
+               p_allometry(p) = 1._r8/cpl + f1/cpfr + f5/cpg + (f3*f4*(1._r8+f2))/cplw + &
+                    (f3*(1._r8-f4)*(1._r8+f2))/cpdw
 
+            else
+               c_allometry(p) = 1._r8+g1+f1+f1*g1
+               n_allometry(p) = 1._r8/cnl + f1/cnfr
+               p_allometry(p) = 1._r8/cpl + f1/cpfr
+            end if
          else
-            c_allometry(p) = 1._r8+g1+f1+f1*g1
-            n_allometry(p) = 1._r8/cnl + f1/cnfr
-            p_allometry(p) = 1._r8/cpl + f1/cpfr
-         end if
+            ! FUN: c_allometry excludes g1 (maintenance respiration handled via C costs of N)
+            if (woody(ivt(p)) == 1.0_r8) then
+               c_allometry(p) = (1._r8)*(1._r8+f1+f3*(1._r8+f2))
+               n_allometry(p) = 1._r8/cnl + f1/cnfr + (f3*f4*(1._r8+f2))/cnlw + &
+                    (f3*(1._r8-f4)*(1._r8+f2))/cndw
+               p_allometry(p) = 1._r8/cpl + f1/cpfr + (f3*f4*(1._r8+f2))/cplw + &
+                    (f3*(1._r8-f4)*(1._r8+f2))/cpdw
+
+            else if (ivt(p) >= npcropmin) then ! skip generic crops
+               cng = graincn(ivt(p))
+               cpg = graincp(ivt(p))
+               c_allometry(p) = (1._r8)*(1._r8+f1+f5+f3*(1._r8+f2))
+               n_allometry(p) = 1._r8/cnl + f1/cnfr + f5/cng + (f3*f4*(1._r8+f2))/cnlw + &
+                    (f3*(1._r8-f4)*(1._r8+f2))/cndw
+               p_allometry(p) = 1._r8/cpl + f1/cpfr + f5/cpg + (f3*f4*(1._r8+f2))/cplw + &
+                    (f3*(1._r8-f4)*(1._r8+f2))/cpdw
+
+            else
+               c_allometry(p) = 1._r8+f1
+               n_allometry(p) = 1._r8/cnl + f1/cnfr
+               p_allometry(p) = 1._r8/cpl + f1/cpfr
+            end if
+         end if ! use_fun
          plant_ndemand(p) = availc(p)*(n_allometry(p)/c_allometry(p))
          plant_pdemand(p) = availc(p)*(p_allometry(p)/c_allometry(p))
 
@@ -852,40 +886,43 @@ contains
          !              retransn pool has N from leaves, stems, and roots for
          !              retranslocation
 
-         if (ivt(p) >= npcropmin .and. grain_flag(p) == 1._r8) then
-            avail_retransn(p) = plant_ndemand(p)
-            avail_retransp(p) = plant_pdemand(p)
-         else if (ivt(p) < npcropmin .and. annsum_potential_gpp(p) > 0._r8) then
-            avail_retransn(p) = (annmax_retransn(p)/2._r8)*(gpp(p)/annsum_potential_gpp(p))/dt
-            avail_retransp(p) = (annmax_retransp(p)/2._r8)*(gpp(p)/annsum_potential_gpp(p))/dt
-         else
-            avail_retransn(p) = 0.0_r8
-            avail_retransp(p) = 0.0_r8
-         end if
+         if (.not. use_fun) then
+            ! Standard CN: draw N from retranslocation pool to reduce mineral N demand
+            if (ivt(p) >= npcropmin .and. grain_flag(p) == 1._r8) then
+               avail_retransn(p) = plant_ndemand(p)
+               avail_retransp(p) = plant_pdemand(p)
+            else if (ivt(p) < npcropmin .and. annsum_potential_gpp(p) > 0._r8) then
+               avail_retransn(p) = (annmax_retransn(p)/2._r8)*(gpp(p)/annsum_potential_gpp(p))/dt
+               avail_retransp(p) = (annmax_retransp(p)/2._r8)*(gpp(p)/annsum_potential_gpp(p))/dt
+            else
+               avail_retransn(p) = 0.0_r8
+               avail_retransp(p) = 0.0_r8
+            end if
 
-         ! make sure available retrans N doesn't exceed storage
-         avail_retransn(p) = min(avail_retransn(p), retransn(p)/dt)
-         avail_retransp(p) = min(avail_retransp(p), retransp(p)/dt)    !! phosphorus
+            ! make sure available retrans N doesn't exceed storage
+            avail_retransn(p) = min(avail_retransn(p), retransn(p)/dt)
+            avail_retransp(p) = min(avail_retransp(p), retransp(p)/dt)    !! phosphorus
 
-         ! modify plant N demand according to the availability of
-         ! retranslocated N
-         ! take from retransn pool at most the flux required to meet
-         ! plant ndemand
+            ! modify plant N demand according to the availability of
+            ! retranslocated N
+            ! take from retransn pool at most the flux required to meet
+            ! plant ndemand
 
-         if (plant_ndemand(p) > avail_retransn(p)) then
-            retransn_to_npool(p) = avail_retransn(p)
-         else
-            retransn_to_npool(p) = plant_ndemand(p)
-         end if
+            if (plant_ndemand(p) > avail_retransn(p)) then
+               retransn_to_npool(p) = avail_retransn(p)
+            else
+               retransn_to_npool(p) = plant_ndemand(p)
+            end if
 
-         plant_ndemand(p) = plant_ndemand(p) - retransn_to_npool(p)
+            plant_ndemand(p) = plant_ndemand(p) - retransn_to_npool(p)
 
-         if (plant_pdemand(p) > avail_retransp(p)) then
-            retransp_to_ppool(p) = avail_retransp(p)
-         else
-            retransp_to_ppool(p) = plant_pdemand(p)
-         end if
-         plant_pdemand(p) = plant_pdemand(p) - retransp_to_ppool(p)
+            if (plant_pdemand(p) > avail_retransp(p)) then
+               retransp_to_ppool(p) = avail_retransp(p)
+            else
+               retransp_to_ppool(p) = plant_pdemand(p)
+            end if
+            plant_pdemand(p) = plant_pdemand(p) - retransp_to_ppool(p)
+         end if ! .not. use_fun
 
 
       end do ! end pft loop
@@ -926,6 +963,7 @@ contains
 
  subroutine Allocation2_ResolveNPLimit (bounds, num_soilc, filter_soilc  , &
       num_soilp, filter_soilp                         , &
+      canopystate_vars                                , &
       cnstate_vars                                    , &
       soilstate_vars, dt , elm_fates)
    ! PHASE-2 of Allocation:  resolving N/P limitation
@@ -934,6 +972,9 @@ contains
    use elm_varctl      , only : carbon_only          !
    use elm_varctl      , only : carbonnitrogen_only  !
    use elm_varctl      , only : carbonphosphorus_only!
+   use elm_varctl      , only : use_fun, use_funp
+   use CanopyStateType          , only : canopystate_type
+   use CNFUNMod                 , only : CNFUN, CNFUNInit
    use pftvarcon        , only: noveg
    use elm_varpar       , only: nlevdecomp, ndecomp_cascade_transitions
    use elm_varcon       , only: nitrif_n2o_loss_frac, secspday
@@ -945,6 +986,7 @@ contains
    integer                  , intent(in)    :: filter_soilc(:)  ! filter for soil columns
    integer                  , intent(in)    :: num_soilp        ! number of soil patches in filter
    integer                  , intent(in)    :: filter_soilp(:)  ! filter for soil patches
+   type(canopystate_type)   , intent(in)    :: canopystate_vars
    type(cnstate_type)       , intent(inout) :: cnstate_vars
    type(soilstate_type)     , intent(in)    :: soilstate_vars
    real(r8)  ,  intent(in)  :: dt
@@ -1485,6 +1527,14 @@ contains
            
         end if ! end of P competition
 
+         ! FUN/FUN-P: call CNFUN to compute N and P uptake via cost-function approach
+         if ( use_fun ) then
+            call CNFUNInit (bounds, cnstate_vars)
+            call CNFUN (bounds                      , &
+                num_soilc, filter_soilc, num_soilp, filter_soilp    , &
+                canopystate_vars, cnstate_vars, soilstate_vars)
+         end if
+
          !  resolving N limitation vs. P limitation for decomposition
          !  update (1) actual immobilization for N and P (2) sminn_to_plant and sminp_to_plant
          !  We only resolve co-limitations when are supplementing neither element
@@ -1693,7 +1743,9 @@ contains
         c = filter_soilc(fc)
         ! calculate the fraction of potential growth that can be
         ! acheived with the N available to plants
-        if (plant_ndemand_col(c) > 0.0_r8) then
+        if (use_fun) then
+           fpg(c) = 1.0_r8  ! FUN handles N limitation via C costs; fpg must stay 1
+        else if (plant_ndemand_col(c) > 0.0_r8) then
            fpg(c) = sminn_to_plant(c) / plant_ndemand_col(c)
         else
            fpg(c) = 1._r8
@@ -1711,7 +1763,9 @@ contains
         c = filter_soilc(fc)
         ! calculate the fraction of potential growth that can be
         ! acheived with the P available to plants
-        if (plant_pdemand_col(c) > 0.0_r8) then
+        if (use_funp) then
+           fpg_p(c) = 1.0_r8  ! FUN-P handles P limitation via C costs; fpg_p must stay 1
+        else if (plant_pdemand_col(c) > 0.0_r8) then
            fpg_p(c) = sminp_to_plant(c) / plant_pdemand_col(c)
         else
            fpg_p(c) = 1.0_r8
@@ -1858,8 +1912,9 @@ contains
     ! !USES:
       !$acc routine seq
     use elm_varctl       , only: iulog
+    use elm_varctl       , only: use_fun, use_funp
     use pftvarcon        , only: noveg
-    use pftvarcon        , only:  npcropmin, grperc, grpnow
+    use pftvarcon        , only: npcropmin, grperc, grpnow
     use elm_varpar       , only:  nlevdecomp
     use elm_varcon       , only: nitrif_n2o_loss_frac, secspday
     !
@@ -1961,6 +2016,7 @@ contains
          npool_to_grainn_storage      => veg_nf%npool_to_grainn_storage     , & ! Output: [real(r8) (:)   ]  allocation to grain N storage (gN/m2/s)
          retransn_to_npool            => veg_nf%retransn_to_npool           , & ! Output: [real(r8) (:)   ]  deployment of retranslocated N (gN/m2/s)
          sminn_to_npool               => veg_nf%sminn_to_npool              , & ! Output: [real(r8) (:)   ]  deployment of soil mineral N uptake (gN/m2/s)
+         sminn_to_plant_fun           => veg_nf%sminn_to_plant_fun          , & ! Input:  [real(r8) (:)   ]  total N uptake via FUN (gN/m2/s)
          nfix_to_plantn               => veg_nf%nfix_to_plantn              , &
          biochem_pmin_to_plant        => veg_pf%biochem_pmin_to_plant     , &
          npool_to_leafn               => veg_nf%npool_to_leafn              , & ! Output: [real(r8) (:)   ]  allocation to leaf N (gN/m2/s)
@@ -1985,6 +2041,7 @@ contains
          ppool_to_grainp_storage      => veg_pf%ppool_to_grainp_storage     , & ! Output: [real(r8) (:)   ]  allocation to grain P storage (gP/m2/s)
          retransp_to_ppool            => veg_pf%retransp_to_ppool           , & ! Output: [real(r8) (:)   ]  deployment of retranslocated P (gP/m2/s)
          sminp_to_ppool               => veg_pf%sminp_to_ppool              , & ! Output: [real(r8) (:)   ]  deployment of soil mineral P uptake (gP/m2/s)
+         sminp_to_plant_fun           => veg_pf%sminp_to_plant_fun          , & ! Input:  [real(r8) (:)   ]  total P uptake via FUN-P (gP/m2/s)
          ppool_to_leafp               => veg_pf%ppool_to_leafp              , & ! Output: [real(r8) (:)   ]  allocation to leaf P (gP/m2/s)
          ppool_to_leafp_storage       => veg_pf%ppool_to_leafp_storage      , & ! Output: [real(r8) (:)   ]  allocation to leaf P storage (gP/m2/s)
          ppool_to_frootp              => veg_pf%ppool_to_frootp             , & ! Output: [real(r8) (:)   ]  allocation to fine root P (gP/m2/s)
@@ -2164,8 +2221,16 @@ contains
 
              if (veg_vp%nstor(veg_pp%itype(p)) > 1e-6_r8) then
                !N pool modification
-               sminn_to_npool(p) = plant_ndemand(p) * min(fpg(c), fpg_p(c))
-               sminp_to_ppool(p) = plant_pdemand(p) * min(fpg(c), fpg_p(c))
+               if (use_fun) then
+                  sminn_to_npool(p) = sminn_to_plant_fun(p)
+               else
+                  sminn_to_npool(p) = plant_ndemand(p) * min(fpg(c), fpg_p(c))
+               end if
+               if (use_funp) then
+                  sminp_to_ppool(p) = sminp_to_plant_fun(p)
+               else
+                  sminp_to_ppool(p) = plant_pdemand(p) * min(fpg(c), fpg_p(c))
+               end if
 
                rc   = veg_vp%nstor(veg_pp%itype(p)) * max(annsum_npp(p) * n_allometry(p) / c_allometry(p), 0.01_r8)
                rc_p = veg_vp%nstor(veg_pp%itype(p)) * max(annsum_npp(p) * p_allometry(p) / c_allometry(p), 0.01_r8)
@@ -2190,8 +2255,16 @@ contains
                plant_palloc(p) = (plant_pdemand(p) + retransp_to_ppool(p)) / r
 
              else
-               sminn_to_npool(p) = plant_ndemand(p) * fpg(c)
-               sminp_to_ppool(p) = plant_pdemand(p) * fpg_p(c)
+               if (use_fun) then
+                  sminn_to_npool(p) = sminn_to_plant_fun(p)
+               else
+                  sminn_to_npool(p) = plant_ndemand(p) * fpg(c)
+               end if
+               if (use_funp) then
+                  sminp_to_ppool(p) = sminp_to_plant_fun(p)
+               else
+                  sminp_to_ppool(p) = plant_pdemand(p) * fpg_p(c)
+               end if
 
                plant_nalloc(p) = sminn_to_npool(p) + retransn_to_npool(p)
                plant_palloc(p) = sminp_to_ppool(p) + retransp_to_ppool(p)
@@ -2238,7 +2311,8 @@ contains
              excess_cflux(p) = availc(p) - plant_calloc(p)
 
              ! reduce gpp fluxes due to N limitation
-             if (gpp(p) > 0.0_r8) then
+             ! FUN handles C cost of N acquisition internally; skip downregulation
+             if (.not. use_fun .and. gpp(p) > 0.0_r8) then
                  downreg(p) = excess_cflux(p)/gpp(p)
 
                  if (veg_vp%br_xr(veg_pp%itype(p)) > 1e-9_r8) then

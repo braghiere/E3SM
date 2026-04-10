@@ -123,6 +123,11 @@ module CNStateType
      real(r8), pointer :: offset_swi_patch             (:)     ! patch offset soil water index
      real(r8), pointer :: grain_flag_patch             (:)     ! patch 1: grain fill stage; 0: not
      real(r8), pointer :: lgsf_patch                   (:)     ! patch long growing season factor [0-1]
+     ! FUN/FUN-P leaf C:N/P offsets and plant C:N/P
+     real(r8), pointer :: leafcn_offset_patch          (:)     ! patch leaf C:N used by FUN
+     real(r8), pointer :: leafcp_offset_patch          (:)     ! patch leaf C:P used by FUN-P
+     real(r8), pointer :: plantCN_patch                (:)     ! patch plant C:N used by FUN
+     real(r8), pointer :: plantCP_patch                (:)     ! patch plant C:P used by FUN-P
      real(r8), pointer :: bglfr_patch                  (:)     ! patch background litterfall rate (1/s)
      real(r8), pointer :: bglfr_leaf_patch             (:)     ! patch background leaf litterfall rate (1/s)
      real(r8), pointer :: bglfr_froot_patch            (:)     ! patch background fine root litterfall rate (1/s)
@@ -305,6 +310,11 @@ contains
     allocate(this%onset_gdd_patch             (begp:endp)) ;    this%onset_gdd_patch             (:) = spval
     allocate(this%onset_swi_patch             (begp:endp)) ;    this%onset_swi_patch             (:) = spval
     allocate(this%offset_flag_patch           (begp:endp)) ;    this%offset_flag_patch           (:) = spval
+    ! FUN/FUN-P patch fields
+    allocate(this%leafcn_offset_patch         (begp:endp)) ;    this%leafcn_offset_patch         (:) = spval
+    allocate(this%leafcp_offset_patch         (begp:endp)) ;    this%leafcp_offset_patch         (:) = spval
+    allocate(this%plantCN_patch               (begp:endp)) ;    this%plantCN_patch               (:) = spval
+    allocate(this%plantCP_patch               (begp:endp)) ;    this%plantCP_patch               (:) = spval
     allocate(this%offset_counter_patch        (begp:endp)) ;    this%offset_counter_patch        (:) = spval
     allocate(this%offset_fdd_patch            (begp:endp)) ;    this%offset_fdd_patch            (:) = spval
     allocate(this%offset_swi_patch            (begp:endp)) ;    this%offset_swi_patch            (:) = spval
